@@ -292,15 +292,25 @@ void main(){if(gone(P))discard;vec3 m=normalize(n),v=normalize(uCam-P);if(dot(m,
   else c=vec3(.40,.25,.10)*lit(P,m)+vec3(.30,.20,.09)*(sp+.10*pow(1.-max(dot(m,v),0.),2.));
   o=vec4(engrave(c,P,m,1.),1.);}`;
 // the one who reads
-export const FIG_FS = HEAD + ROOM + `in vec3 P,n,l;in float k;out vec4 o;
-void main(){if(gone(P))discard;vec3 m=normalize(n),v=normalize(uCam-P),e=lit(P,m),c;float f=pow(1.-max(dot(m,v),0.),3.);
-  float hs0=n2(vec2(atan(l.x-.091,l.z-1.0)*46.,l.y*9.));if(k+(hs0-.5)*.9<.5){float a=atan(l.x-.091,l.z-1.0),st=n2(vec2(a*34.+l.y*18.,l.y*7.))*.6+n2(vec2(a*90.-l.y*30.,l.y*11.))*.4;vec3 T=normalize(cross(m,cross(vec3(0.,1.,0.),m))),L=normalize(uRL-P),h=normalize(L+v);float t=dot(T,h),s=pow(max(1.-t*t,0.),18.);
-    c=vec3(.024,.015,.010)*(.4+1.1*st)*e+vec3(1.,.72,.42)*(s*.022+f*.030)*(.3+st)*lampR(P,normalize(m+L*.6))+behind(P,m)*.045*st*st*pow(max(1.-t*t,0.),9.);}
-  else if(k<1.5)c=vec3(.52,.32,.22)*e*(.92+.16*n2(l.xy*160.));
-  else if(k<2.5){float w=sin(l.y*640.+sin((l.x+l.z)*420.)*.9)*.5+.5,r=sin((l.x*1.+l.z*.6)*520.)*.5+.5;c=vec3(.150,.134,.112)*(.66+.34*w*r+.25*n2(l.xy*40.))*e+vec3(.10,.09,.08)*f*(e*.6+.01);}
-  else c=vec3(.045,.040,.040)*(.8+.4*n2(l.yz*260.))*e;
-  if(uM.y<1.)c+=.20*pow(1.-max(dot(m,v),0.),3.)*(1.-uM.y);                     // in print the edge of the figure is left white
-  o=vec4(engrave(c,P,m,1.),1.);}`;
+export const FIG_VS = HEAD + `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aK;uniform mat4 uVP;uniform mat3 uRm;centroid out vec3 P,n,l;centroid out float k,q;
+void main(){l=aP;P=uRm*aP*22.+vec3(0.,2.2,0.);n=uRm*aN;k=aK.x;q=aK.y;gl_Position=uVP*vec4(P,1.);}`;
+export const FIG_FS = HEAD + ROOM + `centroid in vec3 P,n,l;centroid in float k,q;out vec4 o;                   // k: what it is, q: how open to the light; of a strand n is the way it runs
+void main(){if(gone(P))discard;vec3 m=normalize(n),v=normalize(uCam-P),T=m,c;
+  if(k<.5)m=mix(m,uRm*normalize((l-vec3(.091,.485,1.003))/vec3(.0081,.0125,.0100)),k<-.5?1.:.6);m=normalize(m);
+  vec3 e=lit(P,m),L=normalize(uRL-P);float f=pow(1.-max(dot(m,v),0.),3.);
+  if(k<-.5){float r=-k-1.,sh=shade(P,m);vec3 K=lampR(P,L)*sh,B=behind(P,normalize(m+vec3(0.,0.,.6))),S=normalize(uRm*(vec3(uBk.z,2.45,5.2)-l));vec3 t1=normalize(T+m*(.10+.16*(r-.5))),t2=normalize(T-m*(.12+.20*(r-.5)));
+    vec2 a=vec2(dot(t1,normalize(L+v)),dot(t1,normalize(S+v))),b=vec2(dot(t2,normalize(L+v)),dot(t2,normalize(S+v)));a=pow(max(1.-a*a,0.),vec2(60.));b=pow(max(1.-b*b,0.),vec2(9.));vec3 W=vec3(2.,2.,1.5)-P;float w=length(W);W/=w;
+    c=vec3(.034,.021,.014)*(.45+1.1*r)*e*q+q*(K*(vec3(.050,.042,.034)*a.x+vec3(.060,.030,.014)*b.x+vec3(.10,.045,.018)*f*.5)+B*(.050*a.y+vec3(.052,.038,.029)*b.y)+uRC*vec3(1.,.72,.46)*8./(w+24.)*f*smoothstep(-.35,.5,dot(m,W))*(.4+.6*max(0.,-dot(v,W)))*.30);}               // and what shines through at the edge
+  else if(k<.5)c=vec3(.010,.0065,.0045)*e;
+  else if(k<1.5)c=vec3(.52,.32,.22)*e*q*(.92+.16*n2(l.xy*160.));
+  else if(k<2.5){float w=sin(l.y*640.+sin((l.x+l.z)*420.)*.9)*.5+.5,r=sin((l.x*1.+l.z*.6)*520.)*.5+.5;c=vec3(.150,.134,.112)*(.66+.34*w*r+.25*n2(l.xy*40.))*e*q+vec3(.10,.09,.08)*f*(e*.6+.01);}
+  else if(k<3.3)c=vec3(.045,.040,.040)*(.8+.4*n2(l.yz*260.))*e;
+  else{float nail=smoothstep(4.2,4.7,k),red=clamp((4.-k)*2.5,0.,1.),h=max(dot(m,normalize(L+v)),0.),d=dot(m,L);vec3 K=lampR(P,L)*shade(P,m);                                    // the hands
+    c=mix(mix(vec3(.52,.32,.22),vec3(.54,.25,.17),red*.8),vec3(.62,.37,.29),nail)*(.95+.10*n2(l.xz*300.+l.y*190.))*e*mix(vec3(1.,.62,.48)*q,vec3(1.),q)*q+vec3(.16,.045,.020)*K*smoothstep(-.35,.1,d)*smoothstep(.45,.05,d)*q+K*((.022*pow(h,18.)+nail*(.04*pow(h,12.)+.10*pow(h,60.)))*q+vec3(.040,.015,.006)*smoothstep(.1,-.8,d));}                  // d < 0: what the desk gives back
+  if(uM.y<1.)c+=(k<.5?.035:.20)*f*(1.-uM.y);                                   // in print the edge of the figure is left white
+  if(uM.y<1.&&k<.5){vec3 z=(uS*vec4(P,1.)).xyz;float g=dot(c,vec3(.30,.56,.14)),t=min(pow(g/(g+.13),1.10)*1.45+.03,.97);c=press(c,hatchn(t,(atan(l.x-.100,l.z-1.024)*.018+(k<-.5?fract(-k)-.5:0.)*.0008)/uM.z,z),t,normalize(z-uV0));}      // and the lines run with the hair
+  else c=engrave(c,P,m,1.);
+  o=vec4(c,1.);}`;
 
 // uPg: is the left page an open picture, how far a leaf has turned over it, is anything printed under the frame
 const FOLD = `
