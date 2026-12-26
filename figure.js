@@ -66,7 +66,7 @@ const line = K => a => { a = M.abs(a); let i = 0; while (i < K.length - 2 && a >
 const ROOTS = line([[0, .400], [.8, .415], [1.35, .470], [1.9, .490], [2.4, .545], [3.15, .560]]), ENDS = line([[0, .368], [.6, .376], [1.1, .405], [1.45, .452], [1.8, .456], [2.1, .436], [2.5, .492], [3.15, .505]]);
 function hair(locks, each, seg, wide) {
   let seed = 11; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = M.imul(seed ^ seed >>> 15, 1 | seed); t = t + M.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const WHORL = [.014, .588, 1.036], hold = (x, y, z) => M.min(scalp(x, y, z), skin(x, y, z)), az = p => M.atan2(p[0], p[2] - 1.0), out = [], idx = []; let count = 0;
+  const WHORL = [.014, .588, 1.036], hold = (x, y, z) => M.min(scalp(x, y, z), skin(x, y, z)), az = p => M.atan2(p[0], p[2] - 1.0), all = [];
   for (let i = 0; i < locks; i++) {
     const h = 1 - 2 * (i + .5) / locks, r = M.sqrt(1 - h * h), g = i * 2.39996 + rnd() * .5; let p = [r * M.cos(g) * .08, .498 + h * .097, 1.001 + r * M.sin(g) * .098]; if (p[1] < .375) continue;
     for (let n = 0; n < 4; n++) p = add(p, slope(scalp, ...p, .002), -scalp(...p)); if (p[1] < ROOTS(az(p))) continue;
@@ -78,22 +78,23 @@ function hair(locks, each, seg, wide) {
     for (let c = 0; c < each; c++) {
       const side = (rnd() + rnd() - 1), high = rnd(), len = .72 + .28 * rnd(), stray = rnd() < .03 ? .3 + .7 * rnd() : 0, w = wide * (.7 + .6 * rnd()) * (stray ? .55 : 1), tilt = (rnd() - .5) * 1.5, ph = rnd() * 6.3, meet = .55 + .35 * rnd(), tone = rnd(), pt = [];
       for (let n = 0; n <= seg; n++) { const s = n / seg, t = s * len * last, N = norm(pick(nor, t)), T = norm(add(pick(way, M.min(last, t + .6)), pick(way, M.max(0, t - .6)), -1)), B = norm(cross(T, N)), q = side * body * (1 - meet * s ** 1.6) + .0011 * M.sin(s * 5 + ph) + stray * .012 * s * s * M.sin(ph), u = (high - .35) * .0048 * (1 - .5 * s) + stray * .006 * s * s; pt.push([add(add(pick(way, t), B, q), N, u), N, B, u]); }
+      const out = []; all.push([scalp(...pt[seg >> 1][0]), out]);
       pt.forEach(([P, N, B, u], n) => { const s = n / seg, T = norm(add(pt[M.min(seg, n + 1)][0], pt[M.max(0, n - 1)][0], -1)), W = add(B.map(v => v * M.cos(tilt)), N, M.sin(tilt)), hw = w * .5 * (1 - s ** 2 * .94) * sm(-.15, .12, s), ao = clamp(.22 + .78 * sm(-.002, .011, scalp(...P)), 0, 1) * (1 - .45 * side * side) * (.55 + .45 * high) * sm(-.25, .3, s);
-        for (const e of [-1, 1]) { const q = add(P, W, e * hw); out.push(q[0] + EYE[0], q[1], q[2], ...T, -1 - tone, ao); } if (n < seg) { const a = count + n * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-      count += 2 * (seg + 1);
+        for (const e of [-1, 1]) { const q = add(P, W, e * hw); out.push(q[0] + EYE[0], q[1], q[2], ...T, -1 - tone, ao); } });
     }
   }
-  return [out, idx];
+  const v = [], idx = []; all.sort((a, b) => b[0] - a[0]).forEach(([, o], i) => { for (const x of o) v.push(x); for (let n = 0; n < seg; n++) { const a = (i * (seg + 1) + n) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });      // the outermost first: they hide the rest, and from afar they are enough
+  return [v, idx];
 }
 
 export function figure(cell = .0095) {
-  const small = cell > .008, fine = small ? .0030 : .0019, R = hand(1, .20, 1, [[.40, 1, 1.05], [.50, 1, 1.10], [.45, 1, 1.15], [.30, 1, 1.10]]), L = hand(-1, .30, 5, [[.05, 1, 1.15], [.18, 1, 1.20], [.24, 1, 1.25], [.20, 1, 1.20]]), sides = [[R, cuff(1)], [L, cuff(-1)]];
+  const small = cell > .008, fine = small ? .0030 : .0021, R = hand(1, .20, 1, [[.40, 1, 1.05], [.50, 1, 1.10], [.45, 1, 1.15], [.30, 1, 1.10]]), L = hand(-1, .30, 5, [[.05, 1, 1.15], [.18, 1, 1.20], [.24, 1, 1.25], [.20, 1, 1.20]]), sides = [[R, cuff(1)], [L, cuff(-1)]];
   // how open to the light a spot is, from how fast things come nearer along its normal
   const open = f => (x, y, z, g) => { let o = 0; for (const d of [.004, .010, .022]) o += clamp((d - f(x + g[0] * d, y + g[1] * d, z + g[2] * d)) / d, 0, 1); return 1 - .8 * o / 3; }, cloth = (x, y, z) => { clothes(x, y, z); return [kind, 1]; };
   const about = open((x, y, z) => M.min(skin(x, y, z), clothes(x, y, z), scalp(x, y, z) - .006));
-  const parts = [net(clothes, [-.361, -.88, .42], [.72, 1.52, .84], cell, cloth), net(skin, [-.105, .235, .88], [.21, .36, .23], small ? .0055 : .004, (...a) => [1, about(...a)]), net((x, y, z) => M.max(scalp(x, y, z), ROOTS(M.atan2(x, z - 1.0)) - .012 - y), [-.09, .34, .885], [.18, .27, .235], small ? .006 : .0045, () => [0, 1], 1e9)];
-  for (const [h, c] of sides) { const o = open((x, y, z) => M.min(h.f(x, y, z), c(x, y, z), y - DESK)), m = h === R ? 1 : -1; parts.push(net(h.f, h.lo, h.size, fine, (x, y, z, g) => [h.tint(x, y, z), o(x, y, z, g)]), net(c, [m * WRIST[0] - .045, WRIST[1] - .045, WRIST[2] - .035], [.095, .095, .095], fine, (x, y, z, g) => [2, o(x, y, z, g)])); }
+  const parts = [net(clothes, [-.361, -.88, .42], [.72, 1.52, .84], cell, cloth), net(skin, [-.105, .235, .88], [.21, .36, .23], small ? .0060 : .005, (...a) => [1, about(...a)]), net((x, y, z) => M.max(scalp(x, y, z), ROOTS(M.atan2(x, z - 1.0)) - .012 - y), [-.09, .34, .885], [.18, .27, .235], small ? .008 : .007, () => [0, 1], 1e9)];
+  for (const [h, c] of sides) { const o = open((x, y, z) => M.min(h.f(x, y, z), c(x, y, z), y - DESK)), m = h === R ? 1 : -1; parts.push(net(h.f, h.lo, h.size, fine, (x, y, z, g) => [h.tint(x, y, z), o(x, y, z, g)]), net(c, [m * WRIST[0] - .045, WRIST[1] - .045, WRIST[2] - .035], [.095, .095, .095], small ? .0032 : .0024, (x, y, z, g) => [2, o(x, y, z, g)])); }
   parts.push(small ? hair(420, 13, 7, .0019) : hair(620, 22, 11, .00125));
   const v = new Float32Array(parts.reduce((a, p) => a + p[0].length, 0)), idx = new Uint32Array(parts.reduce((a, p) => a + p[1].length, 0)); let a = 0, b = 0; for (const [o, i] of parts) { v.set(o, a); for (let n = 0; n < i.length; n++) idx[b + n] = i[n] + a / 8; a += o.length; b += i.length; }
-  return { v, idx };
+  return { v, idx, hair: parts.at(-1)[1].length };
 }

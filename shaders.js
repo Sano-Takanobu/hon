@@ -298,7 +298,7 @@ export const FIG_FS = HEAD + ROOM + `centroid in vec3 P,n,l;centroid in float k,
 void main(){if(gone(P))discard;vec3 m=normalize(n),v=normalize(uCam-P),T=m,c;
   if(k<.5)m=mix(m,uRm*normalize((l-vec3(.091,.485,1.003))/vec3(.0081,.0125,.0100)),k<-.5?1.:.6);m=normalize(m);
   vec3 e=lit(P,m),L=normalize(uRL-P);float f=pow(1.-max(dot(m,v),0.),3.);
-  if(k<-.5){float r=-k-1.,sh=shade(P,m);vec3 K=lampR(P,L)*sh,B=behind(P,normalize(m+vec3(0.,0.,.6))),S=normalize(uRm*(vec3(uBk.z,2.45,5.2)-l));vec3 t1=normalize(T+m*(.10+.16*(r-.5))),t2=normalize(T-m*(.12+.20*(r-.5)));
+  if(k<-.5){float r=-k-1.;vec3 K=lampR(P,L);if(K.x>0.)K*=shade(P,m);vec3 B=behind(P,normalize(m+vec3(0.,0.,.6))),S=normalize(uRm*(vec3(uBk.z,2.45,5.2)-l));vec3 t1=normalize(T+m*(.10+.16*(r-.5))),t2=normalize(T-m*(.12+.20*(r-.5)));
     vec2 a=vec2(dot(t1,normalize(L+v)),dot(t1,normalize(S+v))),b=vec2(dot(t2,normalize(L+v)),dot(t2,normalize(S+v)));a=pow(max(1.-a*a,0.),vec2(60.));b=pow(max(1.-b*b,0.),vec2(9.));vec3 W=vec3(2.,2.,1.5)-P;float w=length(W);W/=w;
     c=vec3(.034,.021,.014)*(.45+1.1*r)*e*q+q*(K*(vec3(.050,.042,.034)*a.x+vec3(.060,.030,.014)*b.x+vec3(.10,.045,.018)*f*.5)+B*(.050*a.y+vec3(.052,.038,.029)*b.y)+uRC*vec3(1.,.72,.46)*8./(w+24.)*f*smoothstep(-.35,.5,dot(m,W))*(.4+.6*max(0.,-dot(v,W)))*.30);}               // and what shines through at the edge
   else if(k<.5)c=vec3(.010,.0065,.0045)*e;
