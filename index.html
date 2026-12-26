@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本の中の本</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;background:#050403;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#e9e2d2;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#bar{position:fixed;right:max(6px,env(safe-area-inset-right));top:max(4px,env(safe-area-inset-top));display:flex;gap:4px}#bar [hidden]{display:none}
+button{font:inherit;color:inherit;background:rgba(10,8,6,.5);border:0;border-radius:4px;padding:14px 16px;min-height:44px;cursor:pointer;letter-spacing:.16em;font-size:13px;opacity:.82;text-shadow:0 0 12px #000,0 0 3px #000}
+button:focus-visible{outline:1px solid #9fc4ff;outline-offset:-6px}
+#hint{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;font-size:14px;letter-spacing:.22em;opacity:0;transition:opacity 1.6s;pointer-events:none;text-shadow:0 0 14px #000,0 0 4px #000}
+#title{position:fixed;inset:0;display:grid;place-items:center;font-size:clamp(20px,3.2vmin,30px);letter-spacing:.42em;writing-mode:vertical-rl;opacity:0;pointer-events:none}
+#no{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;line-height:2}#no[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="夜の図書館で本を読んでいる。挿絵に近づくと川岸に立ち、汽車に乗り、座席の本をのぞくと、また図書館にいる"></canvas>
+<h1 id="title" style="margin:0;font-weight:400">本の中の本</h1>
+<div id="bar"><button id="again" hidden>はじめから</button><button id="sound" aria-pressed="false">音を出す</button></div>
+<div id="hint" aria-live="polite"></div>
+<div id="no" hidden>この作品には WebGL2 に対応したブラウザーが必要です。</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
