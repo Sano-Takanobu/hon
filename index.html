@@ -14,13 +14,17 @@ button{font:inherit;color:inherit;background:rgba(10,8,6,.5);border:0;border-rad
 button:focus-visible{outline:1px solid #9fc4ff;outline-offset:-6px}
 #hint{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;font-size:14px;letter-spacing:.22em;opacity:0;transition:opacity 1.6s;pointer-events:none;text-shadow:0 0 14px #000,0 0 4px #000}
 #title{position:fixed;inset:0;display:grid;place-items:center;font-size:clamp(20px,3.2vmin,30px);letter-spacing:.42em;writing-mode:vertical-rl;opacity:0;pointer-events:none}
+#enter{position:fixed;inset:0;width:100%;border-radius:0;padding:0 16px max(9vh,34px);display:grid;align-content:end;justify-items:center;gap:20px;opacity:0;transition:opacity 1.1s;background:linear-gradient(#0000 58%,#000b)}#enter.on{opacity:1}#enter.gone{opacity:0;pointer-events:none;transition-duration:.6s}
+#enter:focus-visible{outline:none}#enter span{border:1px solid #e9e2d2a0;border-radius:99px;padding:14px 26px;background:#0a0806a8;font-size:16px;letter-spacing:.12em}#enter:hover span,#enter:focus-visible span{border-color:#fff;color:#fff}
+#enter b{font-weight:400;font-size:clamp(24px,3.6vmin,34px);letter-spacing:.42em;text-indent:.42em}
 #no{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;line-height:2}#no[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="夜の図書館で本を読んでいる。挿絵に近づくと川岸に立ち、汽車に乗り、座席の本をのぞくと、また図書館にいる"></canvas>
 <h1 id="title" style="margin:0;font-weight:400">本の中の本</h1>
-<div id="bar"><button id="again" hidden>はじめから</button><button id="sound" aria-pressed="false">音を出す</button></div>
+<button id="enter"><b>本の中の本</b><span>押すと始まります。音が出ます。</span></button>
+<div id="bar"><button id="again" hidden>はじめから</button><button id="sound" aria-pressed="true">音を消す</button></div>
 <div id="hint" aria-live="polite"></div>
 <div id="no" hidden>この作品には WebGL2 に対応したブラウザーが必要です。</div>
 <script type="module" src="./main.js"></script>

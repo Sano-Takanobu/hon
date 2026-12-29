@@ -149,25 +149,30 @@ async function start() {
   wk.onerror = ev => { console.error(ev.message || 'worker'); $('no').hidden = false; };
 
   // ---- reading on, and looking round
-  let time = 0, yaw = 0, pitch = 0, push = 0, vy = 0, drag = null, idle = 9, scale = 1, frozen = false, prev = 0, slow = 0, count = 0, touched = false, looked = false;
+  const WAIT = 4.65; let time = 2.7, yaw = 0, pitch = 0, push = 0, vy = 0, drag = null, idle = 9, scale = 1, frozen = false, prev = 0, slow = 0, count = 0, touched = false, looked = false;
   const free = () => last && last.look > .5;
-  addEventListener('wheel', ev => { ev.preventDefault(); const d = ev.deltaY * (ev.deltaMode === 1 ? 18 : 1); push = clamp(push + d * .0045, -3, 3); touched = true; }, { passive: false });
-  addEventListener('keydown', ev => { const k = ev.key; if (/^Arrow(Left|Right)$/.test(k)) { vy += k === 'ArrowLeft' ? -.03 : .03; idle = 0; } else if (['ArrowDown', 'PageDown', ' '].includes(k)) push += 1; else if (['ArrowUp', 'PageUp'].includes(k)) push -= 1.2; else return; touched = true; ev.preventDefault(); });
+  addEventListener('wheel', ev => { ev.preventDefault(); const d = ev.deltaY * (ev.deltaMode === 1 ? 18 : 1); if (!begun) return; push = clamp(push + d * .0045, -3, 3); touched = true; }, { passive: false });
+  addEventListener('keydown', ev => { if (!begun) return; const k = ev.key; if (/^Arrow(Left|Right)$/.test(k)) { vy += k === 'ArrowLeft' ? -.03 : .03; idle = 0; } else if (['ArrowDown', 'PageDown', ' '].includes(k)) push += 1; else if (['ArrowUp', 'PageUp'].includes(k)) push -= 1.2; else return; touched = true; ev.preventDefault(); });
   canvas.addEventListener('pointerdown', ev => { drag = [ev.clientX, ev.clientY]; canvas.setPointerCapture(ev.pointerId); });
   canvas.addEventListener('pointermove', ev => { if (!drag) return; const dx = ev.clientX - drag[0], dy = ev.clientY - drag[1]; drag = [ev.clientX, ev.clientY]; if (free()) { vy = -dx * .0011; yaw -= dx * .0034; pitch = clamp(pitch + dy * .0024, -.7, .9); idle = 0; looked = true; } else push = clamp(push - dy * .012, -3, 3); touched = true; });
   for (const e of ['pointerup', 'pointercancel']) canvas.addEventListener(e, () => { drag = null; });
   const sound = new Sound({ A0, B0, C0, BL, LEAF, camera, stroll, train });
-  $('sound').onclick = ev => { const b = ev.currentTarget, on = sound.toggle(); b.textContent = on ? '音を消す' : '音を出す'; b.setAttribute('aria-pressed', on); }; document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
+  // the first picture waits for a press: only then may a browser sound. The button in the corner says beforehand whether it will
+  let begun = false, want = true, heard = false; const enter = $('enter'), label = () => { $('sound').textContent = want ? '音を消す' : '音を出す'; $('sound').setAttribute('aria-pressed', want); enter.lastElementChild.textContent = want ? '押すと始まります。音が出ます。' : '押すと始まります。'; };
+  sound.ready().catch(e => console.error('sound:', e)).finally(() => { heard = true; }); setTimeout(() => { heard = true; }, 6000);
+  const invite = () => { if (heard && !enter.className) { enter.className = 'on'; if (document.activeElement === document.body) enter.focus({ preventScroll: true }); } };
+  enter.onclick = () => { if (begun) return; begun = true; if (want) sound.toggle(); enter.className = 'gone'; enter.blur(); setTimeout(() => enter.remove(), 700); };
+  $('sound').onclick = () => { want = !want; label(); if (begun) sound.toggle(); }; document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
   $('again').onclick = () => { time = yaw = pitch = push = vy = 0; };
   const say = s => { const h = $('hint'); if (s && h.textContent !== s) h.textContent = s; h.style.opacity = s ? .86 : 0; };
   const size = () => { const d = Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2), w = innerWidth * d, h = innerHeight * d, k = Math.min(1, Math.sqrt((coarse ? 1.3e6 : 5.6e6) / (w * h))) * scale; return [Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))]; };
   const warm = [A0 + 9], later = [A0 + 34, A0 + B0 + 6, A0 + B0 + 20]; let warmed = false;                                                  // scenes drawn once behind closed eyes, so that no program is met for the first time in the middle of the story
   const loop = now => { requestAnimationFrame(loop); const raw = now - prev, dt = Math.min(.05, raw / 1000); prev = now; if (frozen) return;
-    if (car && !warmed) { warmed = true; warm.push(...later); } if (warm.length && (time < 2.8 || (time > 6 && time < BL - 1))) draw(warm.shift(), ...size(), 0, 0, true);
+    if (car && !warmed) { warmed = true; warm.push(...later); } if (warm.length && (time < 2.8 || (!begun && time >= WAIT) || (time > 6 && time < BL - 1))) draw(warm.shift(), ...size(), 0, 0, true);
     const t1 = time - A0, near = t => sm(9, 12, t) * (1 - sm(18, 20, t)), gate = Math.max(near(t1), near(t1 - B0), sm(23, 25, t1) * (1 - sm(54, 56, t1)), sm(23, 26, t1 - B0));
     const top = dt * mix(6, 1.6, gate), mv = clamp(push * Math.min(1, dt * 6), -8 * dt, top); push -= mv;   // a hard flick must not skip the moment of entering
-    const was = time; time = clamp(time + mv + (Math.abs(push) > .5 && push < 0 ? 0 : dt), 0, car ? END : Math.min(END, A0 + 25.5)); idle += dt; if (!drag) { yaw += vy * dt * 60; vy *= Math.exp(-dt * 5); if (idle > 3) { const k = Math.exp(-dt * .9 * sm(3, 5, idle)); yaw *= k; pitch *= k; } }
-    draw(time, ...size(), yaw, pitch); sound.tick(was, time, last); const g = T => sm(T, T + .9, time); $('title').style.opacity = g(.3) * (1 - g(2.1)); $('again').hidden = time < A0 + 18; say(!touched && t1 > .5 && t1 < 5 ? (coarse ? 'なぞると 早く近づきます' : 'スクロールで 早く近づきます') : !looked && t1 > 19 && t1 < 24 ? (coarse ? 'なぞると 見まわせます' : 'ドラッグで 見まわせます') : '');
+    const was = time; time = clamp(time + mv + (Math.abs(push) > .5 && push < 0 ? 0 : dt), 0, car ? END : Math.min(END, A0 + 25.5)); if (!begun && time >= WAIT) { time = WAIT; invite(); } idle += dt; if (!drag) { yaw += vy * dt * 60; vy *= Math.exp(-dt * 5); if (idle > 3) { const k = Math.exp(-dt * .9 * sm(3, 5, idle)); yaw *= k; pitch *= k; } }
+    draw(time, ...size(), yaw, pitch); sound.tick(was, time, last); const g = T => sm(T, T + .9, time); $('title').style.opacity = !begun ? 0 : g(.3) * (1 - g(2.1)); $('again').hidden = time < A0 + 18; say(!touched && t1 > .5 && t1 < 5 ? (coarse ? 'なぞると 早く近づきます' : 'スクロールで 早く近づきます') : !looked && t1 > 19 && t1 < 24 ? (coarse ? 'なぞると 見まわせます' : 'ドラッグで 見まわせます') : '');
     if (++count > 40) { slow = raw > 24 ? slow + 1 : Math.max(0, slow - .25); if (slow > 45 && scale > .5) { scale *= .85; slow = count = 0; } } };
   requestAnimationFrame(t => { prev = t; loop(t); });
   window.hon = { sound, train, LEAF, stroll, ready: true, END, A0, B0, C0, BL, draw, camera, get car() { return !!car; }, set frozen(v) { frozen = v; }, get T() { return time; }, set T(v) { time = v; push = 0; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; vy = 0; idle = 0; }, set pitch(v) { pitch = v; }, get cam() { return last; }, get scale() { return scale; }, get size() { return [canvas.width, canvas.height]; }, err: () => gl.getError(),
